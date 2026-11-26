@@ -1,0 +1,32 @@
+INSERT INTO turnaround_components (
+    component_id,
+    flight_number,
+    flight_date,
+    stage_name,
+    stage_order,
+    status,
+    pushback_deadline_at,
+    stage_deadline_at,
+    last_completed_unit,
+    total_units,
+    checkpoint_payload,
+    lease_owner,
+    lease_expires_at,
+    lease_epoch,
+    current_action,
+    weight_kg,
+    destination,
+    uld_id,
+    last_scan_timestamp,
+    created_at,
+    updated_at,
+    row_version
+) VALUES
+      ('11111111-1111-1111-1111-111111111101', 'SA-402', CURRENT_DATE, 'BAGGAGE', 2, 'IN_PROGRESS', NOW() + INTERVAL '45 minutes', NOW() + INTERVAL '15 minutes', 1, 4, '{}'::jsonb, 'WKR-01', NOW() + INTERVAL '15 seconds', 1, 'Lease acquired & scanned (25%)', 14.5, 'JNB', 'ULD-601', '08:15:00', NOW(), NOW(), 0),
+      ('11111111-1111-1111-1111-111111111102', 'SA-402', CURRENT_DATE, 'BAGGAGE', 2, 'IN_PROGRESS', NOW() + INTERVAL '45 minutes', NOW() + INTERVAL '15 minutes', 2, 4, '{}'::jsonb, 'WKR-02', NOW() + INTERVAL '15 seconds', 1, 'Security screening cleared (50%)', 16.8, 'CPT', 'ULD-602', '08:15:10', NOW(), NOW(), 0),
+      ('11111111-1111-1111-1111-111111111103', 'SA-402', CURRENT_DATE, 'BAGGAGE', 2, 'IN_PROGRESS', NOW() + INTERVAL '45 minutes', NOW() + INTERVAL '15 minutes', 3, 4, '{}'::jsonb, 'WKR-03', NOW() + INTERVAL '15 seconds', 1, 'Assigned to ULD-603 (75%)', 19.1, 'DUR', 'ULD-603', '08:15:20', NOW(), NOW(), 0),
+      ('11111111-1111-1111-1111-111111111104', 'SA-402', CURRENT_DATE, 'BAGGAGE', 2, 'IN_PROGRESS', NOW() + INTERVAL '45 minutes', NOW() + INTERVAL '15 minutes', 1, 4, '{}'::jsonb, 'WKR-01', NOW() + INTERVAL '15 seconds', 1, 'Lease acquired & scanned (25%)', 21.4, 'JNB', 'ULD-601', '08:15:30', NOW(), NOW(), 0),
+      ('11111111-1111-1111-1111-111111111105', 'SA-402', CURRENT_DATE, 'BAGGAGE', 2, 'IN_PROGRESS', NOW() + INTERVAL '45 minutes', NOW() + INTERVAL '15 minutes', 2, 4, '{}'::jsonb, 'WKR-02', NOW() + INTERVAL '15 seconds', 1, 'Security screening cleared (50%)', 23.7, 'CPT', 'ULD-602', '08:15:40', NOW(), NOW(), 0),
+      ('11111111-1111-1111-1111-111111111106', 'SA-402', CURRENT_DATE, 'BAGGAGE', 2, 'IN_PROGRESS', NOW() + INTERVAL '45 minutes', NOW() + INTERVAL '15 minutes', 3, 4, '{}'::jsonb, 'WKR-03', NOW() + INTERVAL '15 seconds', 1, 'Assigned to ULD-603 (75%)', 26.0, 'DUR', 'ULD-603', '08:15:50', NOW(), NOW(), 0),
+      ('11111111-1111-1111-1111-111111111107', 'SA-402', CURRENT_DATE, 'BAGGAGE', 2, 'IN_PROGRESS', NOW() + INTERVAL '45 minutes', NOW() + INTERVAL '15 minutes', 1, 4, '{}'::jsonb, 'WKR-01', NOW() + INTERVAL '15 seconds', 1, 'Lease acquired & scanned (25%)', 28.3, 'JNB', 'ULD-601', '08:16:00', NOW(), NOW(), 0)
+    ON CONFLICT (component_id) DO NOTHING;

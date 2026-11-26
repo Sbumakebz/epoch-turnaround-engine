@@ -1,0 +1,30 @@
+spring:
+  application:
+    name: epoch-turnaround-engine
+  threads:
+    virtual:
+      enabled: true
+  datasource:
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5433/turnaround}
+    username: ${SPRING_DATASOURCE_USERNAME:postgres}
+    password: ${SPRING_DATASOURCE_PASSWORD:postgres}
+    hikari:
+      maximum-pool-size: 12
+      minimum-idle: 4
+      connection-timeout: 5000
+      pool-name: turnaround-hikari-pool
+  jpa:
+    hibernate:
+      ddl-auto: validate
+  flyway:
+    enabled: true
+  sql:
+    init:
+      mode: never
+
+turnaround:
+  worker:
+    id: ${TURNAROUND_WORKER_ID:worker-local-1}
+    poll-interval-ms: 1000
+    field-delay-ms: 200
+    max-components-per-poll: 10

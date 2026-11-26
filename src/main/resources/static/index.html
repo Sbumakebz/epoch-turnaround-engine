@@ -1,0 +1,660 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Epoch Turnaround Engine — Control Tower</title>
+    <style>
+        :root {
+          --bg: #0b0f17;
+          --surface: #131a26;
+          --surface-alt: #182232;
+          --border: #222d3f;
+          --text: #e2e8f0;
+          --muted: #94a3b8;
+          --emerald: #10b981;
+          --emerald-bg: rgba(16, 185, 129, 0.14);
+          --sky: #38bdf8;
+          --sky-bg: rgba(56, 189, 248, 0.14);
+          --amber: #f59e0b;
+          --amber-bg: rgba(245, 158, 11, 0.14);
+          --crimson: #ef4444;
+          --crimson-bg: rgba(239, 68, 68, 0.15);
+          --slate: #64748b;
+          --slate-bg: rgba(100, 116, 139, 0.16);
+          --mono: "JetBrains Mono", "Fira Code", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+          --sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+          background: var(--bg);
+          color: var(--text);
+          font-family: var(--sans);
+          line-height: 1.45;
+          min-height: 100vh;
+        }
+
+        .mono { font-family: var(--mono); }
+
+        /* Top Control Strip */
+        header {
+          background: var(--surface);
+          border-bottom: 1px solid var(--border);
+          padding: 14px 24px;
+          display: flex;
+          flex-wrap: wrap;
+          align-items: center;
+          justify-content: space-between;
+          gap: 16px;
+          position: sticky;
+          top: 0;
+          z-index: 10;
+        }
+
+        .brand {
+          display: flex;
+          align-items: center;
+          gap: 12px;
+        }
+
+        .brand-dot {
+          width: 10px;
+          height: 10px;
+          border-radius: 50%;
+          background: var(--emerald);
+          box-shadow: 0 0 10px var(--emerald);
+        }
+
+        .brand h1 {
+          font-size: 0.95rem;
+          font-weight: 700;
+          letter-spacing: 0.06em;
+          text-transform: uppercase;
+        }
+
+        .controls {
+          display: flex;
+          flex-wrap: wrap;
+          align-items: center;
+          gap: 10px;
+        }
+
+        input, button {
+          font-family: inherit;
+          font-size: 0.85rem;
+          border-radius: 6px;
+          border: 1px solid var(--border);
+          padding: 7px 12px;
+          background: var(--bg);
+          color: var(--text);
+        }
+
+        input:focus {
+          outline: none;
+          border-color: var(--sky);
+        }
+
+        button {
+          cursor: pointer;
+          font-weight: 600;
+          transition: background 0.15s ease, border-color 0.15s ease;
+        }
+
+        button:hover { background: var(--surface-alt); }
+
+        .btn-primary {
+          background: #0284c7;
+          border-color: #0369a1;
+          color: #fff;
+        }
+
+        .btn-primary:hover { background: #0369a1; }
+
+        .telemetry-strip {
+          display: flex;
+          align-items: center;
+          gap: 20px;
+          font-size: 0.82rem;
+        }
+
+        .telemetry-item span {
+          display: block;
+          color: var(--muted);
+          font-size: 0.7rem;
+          text-transform: uppercase;
+          letter-spacing: 0.05em;
+        }
+
+        /* Main Container */
+        main {
+          max-width: 1360px;
+          margin: 0 auto;
+          padding: 20px 24px 40px;
+          display: grid;
+          gap: 20px;
+        }
+
+        .panel {
+          background: var(--surface);
+          border: 1px solid var(--border);
+          border-radius: 10px;
+          padding: 18px;
+        }
+
+        .panel-header {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          margin-bottom: 14px;
+        }
+
+        .panel-title {
+          font-size: 0.78rem;
+          font-weight: 700;
+          text-transform: uppercase;
+          letter-spacing: 0.07em;
+          color: var(--muted);
+        }
+
+        /* Stage Pipeline Cards */
+        .pipeline {
+          display: grid;
+          grid-template-columns: repeat(3, 1fr);
+          gap: 16px;
+        }
+
+        @media (max-width: 900px) {
+          .pipeline { grid-template-columns: 1fr; }
+        }
+
+        .stage-card {
+          background: var(--bg);
+          border: 1px solid var(--border);
+          border-radius: 8px;
+          padding: 14px 16px;
+          cursor: pointer;
+          transition: border-color 0.15s ease, transform 0.1s ease;
+          position: relative;
+        }
+
+        .stage-card:hover { border-color: var(--sky); }
+        .stage-card.selected { border-color: var(--sky); box-shadow: inset 0 0 0 1px var(--sky); }
+
+        .stage-top {
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          margin-bottom: 10px;
+        }
+
+        .stage-name {
+          font-weight: 700;
+          font-size: 0.95rem;
+        }
+
+        .badge {
+          font-family: var(--mono);
+          font-size: 0.72rem;
+          font-weight: 600;
+          padding: 2px 8px;
+          border-radius: 999px;
+          border: 1px solid transparent;
+        }
+
+        .status-COMPLETED { color: var(--emerald); background: var(--emerald-bg); border-color: rgba(16,185,129,0.35); }
+        .status-IN_PROGRESS { color: var(--sky); background: var(--sky-bg); border-color: rgba(56,189,248,0.35); }
+        .status-PENDING { color: var(--amber); background: var(--amber-bg); border-color: rgba(245,158,11,0.35); }
+        .status-WAITING_UPSTREAM { color: var(--slate); background: var(--slate-bg); border-color: rgba(100,116,139,0.35); }
+        .status-BREACHED, .status-FAILED { color: var(--crimson); background: var(--crimson-bg); border-color: rgba(239,68,68,0.35); }
+
+        .progress-track {
+          width: 100%;
+          height: 7px;
+          background: var(--surface-alt);
+          border-radius: 999px;
+          overflow: hidden;
+          margin: 8px 0;
+        }
+
+        .progress-fill {
+          height: 100%;
+          background: var(--sky);
+          transition: width 0.25s ease;
+        }
+
+        .progress-fill.done { background: var(--emerald); }
+        .progress-fill.breached { background: var(--crimson); }
+
+        .stage-meta {
+          display: flex;
+          justify-content: space-between;
+          font-size: 0.78rem;
+          color: var(--muted);
+          margin-top: 8px;
+        }
+
+        .epoch-pill {
+          background: var(--surface-alt);
+          border: 1px solid var(--border);
+          padding: 1px 6px;
+          border-radius: 4px;
+          color: var(--text);
+        }
+
+        /* Split Lower Section */
+        .split-grid {
+          display: grid;
+          grid-template-columns: 1.65fr 1fr;
+          gap: 20px;
+        }
+
+        @media (max-width: 1024px) {
+          .split-grid { grid-template-columns: 1fr; }
+        }
+
+        table {
+          width: 100%;
+          border-collapse: collapse;
+          font-size: 0.83rem;
+        }
+
+        th {
+          text-align: left;
+          color: var(--muted);
+          font-size: 0.72rem;
+          text-transform: uppercase;
+          letter-spacing: 0.05em;
+          padding: 8px 10px;
+          border-bottom: 1px solid var(--border);
+        }
+
+        td {
+          padding: 10px;
+          border-bottom: 1px solid var(--border);
+        }
+
+        tr:hover td { background: rgba(255, 255, 255, 0.02); }
+        tr.selected-row td { background: rgba(56, 189, 248, 0.07); }
+
+        pre {
+          background: var(--bg);
+          border: 1px solid var(--border);
+          border-radius: 8px;
+          padding: 12px;
+          font-family: var(--mono);
+          font-size: 0.78rem;
+          overflow-x: auto;
+          color: #cbd5e1;
+          max-height: 310px;
+        }
+
+        /* Modal */
+        dialog {
+          margin: auto;
+          background: var(--surface);
+          color: var(--text);
+          border: 1px solid var(--border);
+          border-radius: 10px;
+          padding: 20px;
+          width: 100%;
+          max-width: 420px;
+        }
+
+        dialog::backdrop { background: rgba(0, 0, 0, 0.65); }
+
+        .form-row {
+          display: grid;
+          gap: 6px;
+          margin-bottom: 12px;
+          font-size: 0.82rem;
+        }
+
+        .form-row label { color: var(--muted); }
+
+        .modal-actions {
+          display: flex;
+          justify-content: flex-end;
+          gap: 8px;
+          margin-top: 16px;
+        }
+
+        .empty-state {
+          text-align: center;
+          padding: 28px;
+          color: var(--muted);
+          font-size: 0.88rem;
+        }
+
+        .banner-error {
+          background: var(--crimson-bg);
+          border: 1px solid rgba(239, 68, 68, 0.4);
+          color: #fecaca;
+          padding: 10px 14px;
+          border-radius: 8px;
+          font-size: 0.83rem;
+          display: none;
+        }
+    </style>
+</head>
+<body>
+
+<header>
+    <div class="brand">
+        <div class="brand-dot" id="pollIndicator"></div>
+        <h1>Epoch Turnaround Engine</h1>
+    </div>
+
+    <div class="telemetry-strip">
+        <div class="telemetry-item">
+            <span>Active Flight</span>
+            <strong class="mono" id="hdrFlight">SA-402</strong>
+        </div>
+        <div class="telemetry-item">
+            <span>Pushback Deadline (UTC)</span>
+            <strong class="mono" id="hdrPushback">--</strong>
+        </div>
+        <div class="telemetry-item">
+            <span>Pushback Slack</span>
+            <strong class="mono" id="hdrCountdown">--</strong>
+        </div>
+    </div>
+
+    <div class="controls">
+        <input type="text" id="flightInput" class="mono" value="SA-402" placeholder="Flight e.g. SA-402" size="12" />
+        <button id="loadBtn">Load</button>
+        <button id="pollToggleBtn">Auto-Poll: ON (2s)</button>
+        <button class="btn-primary" id="openSeedBtn">+ Seed Turnaround</button>
+    </div>
+</header>
+
+<main>
+    <div class="banner-error" id="errorBanner"></div>
+
+    <!-- Stage Dependency & Lease Track -->
+    <section class="panel">
+        <div class="panel-header">
+            <div class="panel-title">Stage Pipeline &amp; Fencing Epoch Track</div>
+            <div class="mono" style="font-size: 0.75rem; color: var(--muted);" id="lastUpdated">Last sync: --</div>
+        </div>
+        <div class="pipeline" id="pipelineContainer">
+            <div class="empty-state" style="grid-column: 1 / -1;">No components loaded for this flight yet.</div>
+        </div>
+    </section>
+
+    <!-- Detailed Table + Inspector -->
+    <section class="split-grid">
+        <div class="panel">
+            <div class="panel-header">
+                <div class="panel-title">Component Telemetry</div>
+            </div>
+            <div style="overflow-x: auto;">
+                <table>
+                    <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>Stage</th>
+                        <th>Status</th>
+                        <th>Progress</th>
+                        <th>Lease Owner / Epoch</th>
+                        <th>Lease Expires</th>
+                        <th>Stage Deadline</th>
+                    </tr>
+                    </thead>
+                    <tbody id="componentsTableBody">
+                    <tr><td colspan="7" class="empty-state">Waiting for data...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="panel">
+            <div class="panel-header">
+                <div class="panel-title">Selected Component Inspector</div>
+            </div>
+            <pre id="inspectorJson">Select any stage card or table row to inspect its lease epoch, UUID, and deadlines.</pre>
+        </div>
+    </section>
+</main>
+
+<!-- Seed Modal -->
+<dialog id="seedDialog">
+    <h2 style="font-size: 1rem; margin-bottom: 14px;">Seed New Flight Turnaround</h2>
+    <form id="seedForm">
+        <div class="form-row">
+            <label for="seedFlight">Flight Number</label>
+            <input id="seedFlight" class="mono" value="SA-402" required />
+        </div>
+        <div class="form-row">
+            <label for="seedPushback">Pushback Window (seconds)</label>
+            <input id="seedPushback" type="number" class="mono" value="120" min="10" required />
+        </div>
+        <div class="form-row">
+            <label for="seedBaggage">Baggage Units</label>
+            <input id="seedBaggage" type="number" class="mono" value="180" min="1" required />
+        </div>
+        <div class="form-row">
+            <label for="seedLoadsheet">Loadsheet Units</label>
+            <input id="seedLoadsheet" type="number" class="mono" value="60" min="1" required />
+        </div>
+        <div class="modal-actions">
+            <button type="button" id="cancelSeedBtn">Cancel</button>
+            <button type="submit" class="btn-primary">Seed Flight</button>
+        </div>
+    </form>
+</dialog>
+
+<script>
+    const state = {
+      flightNumber: "SA-402",
+      components: [],
+      selectedId: null,
+      polling: true,
+      pollTimer: null,
+      pushbackDeadline: null
+    };
+
+    const el = {
+      flightInput: document.getElementById("flightInput"),
+      hdrFlight: document.getElementById("hdrFlight"),
+      hdrPushback: document.getElementById("hdrPushback"),
+      hdrCountdown: document.getElementById("hdrCountdown"),
+      pipeline: document.getElementById("pipelineContainer"),
+      tbody: document.getElementById("componentsTableBody"),
+      inspector: document.getElementById("inspectorJson"),
+      lastUpdated: document.getElementById("lastUpdated"),
+      errorBanner: document.getElementById("errorBanner"),
+      pollToggleBtn: document.getElementById("pollToggleBtn"),
+      pollIndicator: document.getElementById("pollIndicator"),
+      seedDialog: document.getElementById("seedDialog")
+    };
+
+    function fmtTime(iso) {
+      if (!iso) return "--";
+      const d = new Date(iso);
+      return d.toISOString().substring(11, 19) + "Z";
+    }
+
+    function showError(msg) {
+      if (!msg) {
+        el.errorBanner.style.display = "none";
+        return;
+      }
+      el.errorBanner.textContent = msg;
+      el.errorBanner.style.display = "block";
+    }
+
+    async function fetchComponents() {
+      try {
+        const res = await fetch(`/api/v1/turnarounds/${encodeURIComponent(state.flightNumber)}/components`);
+        if (!res.ok) throw new Error(`HTTP ${res.status} loading components`);
+        const data = await res.json();
+        state.components = Array.isArray(data) ? data : [];
+        showError(null);
+        el.lastUpdated.textContent = `Last sync: ${new Date().toISOString().substring(11, 19)}Z`;
+        render();
+      } catch (err) {
+        showError(`Backend unreachable or error: ${err.message}`);
+      }
+    }
+
+    function render() {
+      el.hdrFlight.textContent = state.flightNumber;
+
+      if (state.components.length === 0) {
+        state.pushbackDeadline = null;
+        el.hdrPushback.textContent = "--";
+        el.hdrCountdown.textContent = "--";
+        el.pipeline.innerHTML = `<div class="empty-state" style="grid-column: 1 / -1;">No rows found for <strong>${state.flightNumber}</strong>. Click <strong>+ Seed Turnaround</strong> to create one.</div>`;
+        el.tbody.innerHTML = `<tr><td colspan="7" class="empty-state">No rows found.</td></tr>`;
+        return;
+      }
+
+      state.pushbackDeadline = state.components[0].pushbackDeadlineAt;
+      el.hdrPushback.textContent = fmtTime(state.pushbackDeadline);
+
+      if (!state.selectedId && state.components.length > 0) {
+        state.selectedId = state.components[0].componentId;
+      }
+
+      // Pipeline cards
+      el.pipeline.innerHTML = state.components.map(c => {
+        const pct = c.totalUnits > 0 ? Math.min(100, Math.round((c.lastCompletedUnit / c.totalUnits) * 100)) : 0;
+        const fillClass = c.status === "COMPLETED" ? "done" : (c.status === "BREACHED" ? "breached" : "");
+        const selectedClass = c.componentId === state.selectedId ? "selected" : "";
+        const owner = c.leaseOwner || "Unassigned";
+
+        return `
+          <div class="stage-card ${selectedClass}" onclick="selectComponent('${c.componentId}')">
+            <div class="stage-top">
+              <span class="stage-name">${c.stageOrder}. ${c.stageName}</span>
+              <span class="badge status-${c.status}">${c.status}</span>
+            </div>
+            <div class="mono" style="font-size: 0.82rem;">
+              ${c.lastCompletedUnit} / ${c.totalUnits} units (${pct}%)
+            </div>
+            <div class="progress-track">
+              <div class="progress-fill ${fillClass}" style="width: ${pct}%"></div>
+            </div>
+            <div class="stage-meta mono">
+              <span>${owner}</span>
+              <span class="epoch-pill">Epoch #${c.leaseEpoch}</span>
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      // Table rows
+      el.tbody.innerHTML = state.components.map(c => {
+        const pct = c.totalUnits > 0 ? Math.min(100, Math.round((c.lastCompletedUnit / c.totalUnits) * 100)) : 0;
+        const selectedRow = c.componentId === state.selectedId ? "selected-row" : "";
+        return `
+          <tr class="${selectedRow}" style="cursor:pointer" onclick="selectComponent('${c.componentId}')">
+            <td class="mono">${c.stageOrder}</td>
+            <td><strong>${c.stageName}</strong></td>
+            <td><span class="badge status-${c.status}">${c.status}</span></td>
+            <td class="mono">${c.lastCompletedUnit}/${c.totalUnits} (${pct}%)</td>
+            <td class="mono">${c.leaseOwner || "--"} <span class="epoch-pill">#${c.leaseEpoch}</span></td>
+            <td class="mono">${fmtTime(c.leaseExpiresAt)}</td>
+            <td class="mono">${fmtTime(c.stageDeadlineAt)}</td>
+          </tr>
+        `;
+      }).join("");
+
+      const selected = state.components.find(c => c.componentId === state.selectedId) || state.components[0];
+      el.inspector.textContent = JSON.stringify(selected, null, 2);
+    }
+
+    window.selectComponent = function(componentId) {
+      state.selectedId = componentId;
+      render();
+    };
+
+    function updateCountdown() {
+      if (!state.pushbackDeadline) return;
+      const diffMs = new Date(state.pushbackDeadline).getTime() - Date.now();
+      const absSec = Math.floor(Math.abs(diffMs) / 1000);
+      const mins = String(Math.floor(absSec / 60)).padStart(2, "0");
+      const secs = String(absSec % 60).padStart(2, "0");
+
+      if (diffMs >= 0) {
+        el.hdrCountdown.textContent = `${mins}:${secs}`;
+        el.hdrCountdown.style.color = diffMs < 15000 ? "var(--amber)" : "var(--emerald)";
+      } else {
+        el.hdrCountdown.textContent = `-${mins}:${secs} OVERDUE`;
+        el.hdrCountdown.style.color = "var(--crimson)";
+      }
+    }
+
+    function startPolling() {
+      stopPolling();
+      state.pollTimer = setInterval(() => {
+        if (state.polling && !document.hidden) {
+          fetchComponents();
+        }
+      }, 2000);
+    }
+
+    function stopPolling() {
+      if (state.pollTimer) clearInterval(state.pollTimer);
+    }
+
+    document.getElementById("loadBtn").addEventListener("click", () => {
+      const val = el.flightInput.value.trim();
+      if (val) {
+        state.flightNumber = val;
+        state.selectedId = null;
+        fetchComponents();
+      }
+    });
+
+    el.pollToggleBtn.addEventListener("click", () => {
+      state.polling = !state.polling;
+      el.pollToggleBtn.textContent = state.polling ? "Auto-Poll: ON (2s)" : "Auto-Poll: OFF";
+      el.pollIndicator.style.background = state.polling ? "var(--emerald)" : "var(--slate)";
+      el.pollIndicator.style.boxShadow = state.polling ? "0 0 10px var(--emerald)" : "none";
+    });
+
+    document.getElementById("openSeedBtn").addEventListener("click", () => {
+      document.getElementById("seedFlight").value = el.flightInput.value.trim() || "SA-402";
+      el.seedDialog.showModal();
+    });
+
+    document.getElementById("cancelSeedBtn").addEventListener("click", () => {
+      el.seedDialog.close();
+    });
+
+    document.getElementById("seedForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const payload = {
+        flightNumber: document.getElementById("seedFlight").value.trim(),
+        pushbackInSeconds: Number(document.getElementById("seedPushback").value),
+        baggageUnits: Number(document.getElementById("seedBaggage").value),
+        loadsheetUnits: Number(document.getElementById("seedLoadsheet").value)
+      };
+
+      try {
+        const res = await fetch("/api/v1/turnarounds/seed", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+        if (!res.ok) throw new Error(`Seed failed (HTTP ${res.status})`);
+        state.flightNumber = payload.flightNumber;
+        el.flightInput.value = payload.flightNumber;
+        state.selectedId = null;
+        el.seedDialog.close();
+        await fetchComponents();
+      } catch (err) {
+        el.seedDialog.close();
+        showError(err.message);
+      }
+    });
+
+    setInterval(updateCountdown, 500);
+    fetchComponents();
+    startPolling();
+</script>
+</body>
+</html>
